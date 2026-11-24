@@ -17,9 +17,19 @@ The repository checks the official FAST noise-diode calibration page every
 Monday at 02:00 UTC. The workflow can also be started manually from GitHub
 Actions.
 
-When no new date is present, the workflow only checks the upstream page and
-ensures that the current R2 manifest matches `main`. Comparison images are not
-regenerated.
+After each attempted upstream check (scheduled or manual), the workflow appends
+one row to [`status/upstream-checks.csv`](status/upstream-checks.csv) and commits
+it to `main` before any data publication or R2 synchronization. The row records
+the UTC check time, the latest full calibration date observed on the upstream
+site (blank if unavailable), and the result (`no_new`, `new`, `changed`,
+`manual_date_required`, or `check_failed`; simultaneous findings are joined
+with `+`). This is a check history, not a record of successful publication.
+A failed check remains a failed workflow run. Regular real check commits also
+keep the public repository active without an external scheduler or extra token.
+If the schedule is already disabled, enable it once from GitHub Actions.
+
+When no new date is present, the workflow records the check and ensures that
+the current R2 manifest matches `main`. Comparison images are not regenerated.
 
 When one or more new calibration dates are found, the workflow processes them
 in date order:

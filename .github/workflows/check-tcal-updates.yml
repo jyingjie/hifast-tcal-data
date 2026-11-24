@@ -48,6 +48,50 @@ jobs:
             --snapshot build/upstream-check.json \
             --github-output
 
+      - name: Record upstream check in main
+        if: >-
+          ${{ !cancelled() && (steps.check.outcome == 'success' ||
+          steps.check.outcome == 'failure') }}
+        env:
+          CHECK_OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import csv
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          latest_date = ""
+          result = "check_failed"
+          if os.environ["CHECK_OUTCOME"] == "success":
+              snapshot = json.loads(Path("build/upstream-check.json").read_text(encoding="utf-8"))
+              latest_date = max(
+                  (entry["calibration_date"] for entry in snapshot["entries"]
+                   if entry.get("calibration_date")),
+                  default="",
+              )
+              flags = [
+                  label for key, label in (
+                      ("has_new", "new"),
+                      ("has_changed", "changed"),
+                      ("manual_date_required", "manual_date_required"),
+                  ) if snapshot[key]
+              ]
+              result = "+".join(flags) or "no_new"
+
+          checked_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          with Path("status/upstream-checks.csv").open("a", encoding="utf-8", newline="") as handle:
+              csv.writer(handle, lineterminator="\n").writerow([checked_at, latest_date, result])
+          PYTHON
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- status/upstream-checks.csv
+          git commit -m "status: record FAST upstream check"
+          git push origin HEAD:main
+
       - name: Stop on changed or ambiguous existing data
         if: >-
           steps.check.outputs.has_changed == 'true' ||
