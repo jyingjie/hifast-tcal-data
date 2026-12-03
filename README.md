@@ -14,7 +14,7 @@ HiFAST (v1.4+) automatically downloads data from this repository (or its R2 mirr
 #### Automated Update
 
 The repository checks the official FAST noise-diode calibration page every
-Monday at 02:00 UTC. The workflow can also be started manually from GitHub
+Monday at 02:17 UTC. The workflow can also be started manually from GitHub
 Actions.
 
 After each attempted upstream check (scheduled or manual), the workflow appends
